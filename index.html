@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StockFlow — Small Shop Inventory &amp; Point of Sale</title>
+<meta name="description" content="Free browser-based inventory and point-of-sale dashboard for small shops: stock alerts, till, sales chart, receipts and CSV export. No server, no sign-up.">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo">S</span><div><strong>StockFlow</strong><small>Inventory &amp; point of sale for small shops</small></div></div>
+  <div class="top-actions">
+    <button id="exportInventoryBtn" class="btn ghost" type="button">Export stock CSV</button>
+    <button id="resetBtn" class="btn ghost" type="button">Reset demo data</button>
+    <button id="addProductBtn" class="btn primary" type="button">+ Add product</button>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div>
+      <p class="eyebrow">Run the shop from one screen</p>
+      <h1>Know what is in stock.<br>Sell it in seconds.</h1>
+      <p class="lede">StockFlow tracks every product, warns you before you run out, rings up sales at the till, and shows exactly how the week is going — all in the browser, with your data saved on this device.</p>
+    </div>
+    <div class="hero-card" aria-label="Shop health summary">
+      <span>Shop health</span>
+      <strong id="healthScore">—</strong>
+      <p id="healthNote">Calculating from stock levels…</p>
+    </div>
+  </section>
+
+  <section class="stats" aria-label="Key numbers">
+    <article><span>Retail stock value</span><strong id="statRetail">£0</strong><small id="statUnits">0 units on shelves</small></article>
+    <article><span>Potential profit in stock</span><strong id="statProfit">£0</strong><small id="statMargin">0% average margin</small></article>
+    <article><span>Needs reordering</span><strong id="statLow">0</strong><small id="statOut">0 out of stock</small></article>
+    <article><span>Sales today</span><strong id="statToday">£0</strong><small id="statTodayCount">0 sales</small></article>
+  </section>
+
+  <section class="layout">
+    <div class="panel products-panel">
+      <div class="panel-head">
+        <div><h2>Products</h2><p id="resultCount"></p></div>
+      </div>
+      <div class="filters">
+        <label class="search"><span class="sr-only">Search products</span><input id="searchInput" type="search" placeholder="Search name, SKU or category…"></label>
+        <label><span class="sr-only">Category</span><select id="categoryFilter"><option value="all">All categories</option></select></label>
+        <label><span class="sr-only">Stock level</span>
+          <select id="stockFilter">
+            <option value="all">All stock levels</option>
+            <option value="in">In stock</option>
+            <option value="low">Low stock</option>
+            <option value="out">Out of stock</option>
+          </select></label>
+        <label><span class="sr-only">Sort products</span>
+          <select id="sortSelect">
+            <option value="name">Sort: name A–Z</option>
+            <option value="price-desc">Sort: price high–low</option>
+            <option value="price-asc">Sort: price low–high</option>
+            <option value="stock-asc">Sort: stock low–high</option>
+            <option value="margin-desc">Sort: margin high–low</option>
+            <option value="value-desc">Sort: stock value high–low</option>
+          </select></label>
+      </div>
+      <div id="productGrid" class="product-grid"></div>
+      <p id="emptyState" class="empty" hidden>No products match those filters. Try clearing the search.</p>
+    </div>
+
+    <aside class="side">
+      <section class="panel till" aria-label="Till">
+        <div class="panel-head"><div><h2>Till</h2><p>Tap “Add to till” on any product.</p></div><button id="clearCartBtn" class="btn ghost small" type="button">Clear</button></div>
+        <div id="cartItems" class="cart-items"></div>
+        <p id="cartEmpty" class="empty">The till is empty.</p>
+        <div class="till-controls">
+          <label>Discount %<input id="discountInput" type="number" min="0" max="90" step="1" value="0"></label>
+          <label>Tax %<input id="taxInput" type="number" min="0" max="40" step="0.5" value="0"></label>
+          <label>Payment
+            <select id="paymentSelect"><option>Card</option><option>Cash</option><option>Bank transfer</option></select>
+          </label>
+        </div>
+        <dl class="totals">
+          <div><dt>Subtotal</dt><dd id="cartSubtotal">£0.00</dd></div>
+          <div><dt>Discount</dt><dd id="cartDiscount">−£0.00</dd></div>
+          <div><dt>Tax</dt><dd id="cartTax">£0.00</dd></div>
+          <div class="grand"><dt>Total</dt><dd id="cartTotal">£0.00</dd></div>
+          <div><dt>Profit on this sale</dt><dd id="cartProfit">£0.00</dd></div>
+        </dl>
+        <button id="checkoutBtn" class="btn primary big" type="button">Complete sale</button>
+        <p id="checkoutMsg" class="msg" role="status"></p>
+      </section>
+
+      <section class="panel" aria-label="Reorder alerts">
+        <div class="panel-head"><div><h2>Reorder alerts</h2><p>At or below reorder level.</p></div></div>
+        <div id="alertList" class="alert-list"></div>
+      </section>
+    </aside>
+  </section>
+
+  <section class="layout lower">
+    <div class="panel">
+      <div class="panel-head"><div><h2>Last 7 days of sales</h2><p id="chartSummary"></p></div>
+      <button id="exportSalesBtn" class="btn ghost small" type="button">Export sales CSV</button></div>
+      <canvas id="salesChart" width="720" height="280" aria-label="Bar chart of daily sales revenue for the last seven days" role="img"></canvas>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><div><h2>Recent sales</h2><p>Newest first, saved on this device.</p></div></div>
+      <div id="salesList" class="sales-list"></div>
+    </div>
+  </section>
+
+  <section class="cta">
+    <div><h2>Want this for your shop?</h2><p>StockFlow is a working demo of the kind of business tool FlowCraft Agency builds for small shops — your products, your branding, your till.</p></div>
+    <a class="btn primary" href="https://flowcraftagency.webflow.io/" target="_blank" rel="noopener">Talk to FlowCraft Agency</a>
+  </section>
+</main>
+
+<footer><p>StockFlow — built by Salehin Shahed, FlowCraft Agency. Demo data only; nothing leaves your browser.</p></footer>
+
+<div id="productModal" class="modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="panel-head"><h2 id="modalTitle">Add product</h2><button id="closeModalBtn" class="btn ghost small" type="button">Close</button></div>
+    <form id="productForm">
+      <input type="hidden" id="fieldId">
+      <label>Product name<input id="fieldName" required maxlength="70" placeholder="e.g. Cotton tote bag"></label>
+      <div class="form-row">
+        <label>Category<input id="fieldCategory" required maxlength="30" placeholder="e.g. Home"></label>
+        <label>SKU<input id="fieldSku" maxlength="20" placeholder="Auto if blank"></label>
+      </div>
+      <div class="form-row">
+        <label>Selling price (£)<input id="fieldPrice" type="number" min="0.01" step="0.01" required></label>
+        <label>Cost price (£)<input id="fieldCost" type="number" min="0" step="0.01" required></label>
+      </div>
+      <div class="form-row">
+        <label>Stock quantity<input id="fieldStock" type="number" min="0" step="1" required></label>
+        <label>Reorder level<input id="fieldReorder" type="number" min="0" step="1" required></label>
+      </div>
+      <p id="formMsg" class="msg" role="alert"></p>
+      <button class="btn primary big" type="submit">Save product</button>
+    </form>
+  </div>
+</div>
+
+<div id="receiptModal" class="modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="receiptTitle">
+    <div class="panel-head"><h2 id="receiptTitle">Receipt</h2><button id="closeReceiptBtn" class="btn ghost small" type="button">Close</button></div>
+    <pre id="receiptText" class="receipt"></pre>
+    <div class="receipt-actions">
+      <button id="copyReceiptBtn" class="btn ghost" type="button">Copy receipt</button>
+      <button id="printReceiptBtn" class="btn primary" type="button">Print receipt</button>
+    </div>
+    <p id="receiptMsg" class="msg" role="status"></p>
+  </div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
